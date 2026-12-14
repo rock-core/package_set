@@ -356,6 +356,18 @@ module Rock
                   " call 'autoproj reconfigure' to change the setting."
         end
 
+        # Whether pip refuses to install into the interpreter's (user) site (PEP 668)
+        def self.externally_managed?(python_bin)
+            return false if python_bin.to_s.empty?
+
+            code = "import os, sysconfig; print(os.path.isfile(os.path.join(" \
+                   "sysconfig.get_path('stdlib'), 'EXTERNALLY-MANAGED')))"
+            out, status = Open3.capture2e(python_bin.to_s, "-c", code)
+            status.success? && out.strip == "True"
+        rescue SystemCallError
+            false
+        end
+
         def self.setup_python_configuration_options(ws: Autoproj.workspace)
             ws.config.declare "USE_PYTHON", "boolean",
                               default: "no",
@@ -372,12 +384,15 @@ module Rock
                                   default: python_bin.to_s,
                                   doc: ["Select the path to the python executable"]
                 os_names, os_versions = Autoproj.workspace.operating_system
+                venv_default = externally_managed?(ws.config.get("python_executable"))
                 ws.config.declare "USE_PYTHON_VENV", "boolean",
-                                  default: (os_names.include?('ubuntu') && os_versions.include?('24.04') ? "yes" : "no"),
-                                  doc: ["Use Python venv? (required from Ubuntu 24)"]
+                                  default: venv_default.to_s,
+                                  doc: ["Use Python venv?",
+                                        "Required if the interpreter is externally managed " \
+                                        "(PEP 668), e.g. on Ubuntu 24.04+"]
 
                 ws.config.declare "PYTHON_UPGRADE_PIP", "boolean",
-                                  default: (os_names.include?('ubuntu') && os_versions.include?('20.04') ? "yes" : "no"),
+                                  default: "#{os_names.include?('ubuntu') && os_versions.include?('20.04')}",
                                   doc: ["Upgrade pip version? (required before Ubuntu 22.04)"]
 
                 if ws.config.get("USE_PYTHON_VENV")  
