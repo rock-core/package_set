@@ -94,6 +94,10 @@ version_control:
       github: msgpack/msgpack-c
       tag: cpp-3.1.1
 
+    - tools/aruba:
+        github: rock-core/aruba
+        branch: forwarded_ios-2.2.0
+
 overrides:
     - ^(orogen|typelib|rtt|utilrb|utilmm|rtt_typelib|tools/metaruby)$:
       branch: $ROCK_BRANCH
@@ -108,8 +112,9 @@ overrides:
       github: rock-core/tools-utilrb
     - rtt_typelib:
       github: rock-core/tools-rtt_typelib
-    - metaruby:
+    - tools/metaruby:
       github: rock-core/tools-metaruby
+      branch: $METARUBY_BRANCH
     - (ocl|log4cpp):
       branch: master
 
